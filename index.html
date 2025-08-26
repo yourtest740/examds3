@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proctored Google Form</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.min.js"></script>
+  <style>
+    body { display: flex; justify-content: center; align-items: center; height: 100vh; }
+    #loginForm { text-align: center; padding: 20px; border: 1px solid #000; border-radius: 10px; }
+    #examContainer { display: none; justify-content: space-between; height: 90vh; width: 90vw; }
+    #tabWarning { 
+      display: none; 
+      position: fixed; 
+      top: 50%; 
+      left: 50%; 
+      transform: translate(-50%, -50%); 
+      background: red; 
+      color: white; 
+      padding: 20px; 
+      font-size: 20px; 
+    }
+  </style>
+</head>
+<body>
+  <div id="loginForm">
+    <h2>Enter Exam Details</h2>
+    <input type="email" id="email" placeholder="Enter your email" required><br><br>
+    <input type="text" id="rollNo" placeholder="Enter your Roll Number" required><br><br>
+    <input type="password" id="password" placeholder="Enter Exam Password" required><br><br>
+    <button onclick="startExam()">Start Exam</button>
+  </div>
+
+  <div id="examContainer">
+    <iframe id="examFrame" src="https://forms.gle/ebDaGSVaFaXdDm3h7" width="50%" height="100%" frameborder="0"></iframe>
+    <div style="width: 45%; text-align: center;">
+      <h2>Proctored Exam - Tab Switches: <span id="tabSwitchCount">0</span></h2>
+      <video id="video" width="100%" autoplay></video>
+      <h3>Time Left: <span id="timer">45:00</span></h3>
+    </div>
+  </div>
+
+  <div id="tabWarning">⚠ Tab switched! Please stay on this page.</div>
+
+  <script>
+    let tabSwitches = 0;
+    let cameraAllowed = false;
+
+    function startExam() {
+      let email = document.getElementById("email").value;
+      let rollNo = document.getElementById("rollNo").value;
+      let password = document.getElementById("password").value;
+
+      if (password !== "ankit123") {
+        alert("Incorrect password! Access denied.");
+        window.location.href = "https://www.google.com";
+        return;
+      }
+
+      requestCameraMic();
+    }
+
+    function requestCameraMic() {
+      navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      .then(function(stream) {
+        document.getElementById('video').srcObject = stream;
+        cameraAllowed = true;
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("examContainer").style.display = "flex";
+        startTimer(2700);
+      })
+      .catch(function(error) {
+        alert("Camera access is required for the exam.");
+        location.reload();
+      });
+    }
+
+    function startTimer(duration) {
+      let timer = duration;
+      setInterval(function () {
+        let minutes = Math.floor(timer / 60);
+        let seconds = timer % 60;
+        document.getElementById('timer').textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+        if (--timer < 0) {
+          alert("Time up! Submitting exam...");
+          document.getElementById("examFrame").contentWindow.document.querySelector("form").submit();
+        }
+      }, 1000);
+    }
+
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden && cameraAllowed) {
+        tabSwitches++;
+        document.getElementById("tabSwitchCount").innerText = tabSwitches;
+        document.getElementById("tabWarning").style.display = "block";
+        setTimeout(() => {
+          document.getElementById("tabWarning").style.display = "none";
+        }, 15000);
+      }
+    });
+  </script>
+</body>
+</html>
